@@ -1,0 +1,8 @@
+phase,trial,fault_setting,time_seconds,peak_memory_kib,sender_exit,receiver_exit,sha256_match
+before,1,drop:c2s:DATA:1:first,0.60,4460,0,0,yes
+before,2,drop:c2s:DATA:1:first,0.57,4444,0,0,yes
+before,3,drop:c2s:DATA:1:first,0.59,4324,0,0,yes
+after,1,drop:c2s:DATA:1:first,0.68,4532,0,0,yes
+after,2,drop:c2s:DATA:1:first,0.66,4532,0,0,yes
+after,3,drop:c2s:DATA:1:first,0.69,4524,0,0,yes
+baseline_delay,1,delay:c2s:DATA:1:first,0.27,4444,0,0,yes

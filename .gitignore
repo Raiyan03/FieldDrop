@@ -1,0 +1,33 @@
+# Compiled object files
+*.o
+
+# Compiled executables
+/fielddrop-send
+/fielddrop-recv
+/manual_sender
+/packet-vector-check
+/test_packet
+/test_udp_socket
+/test_integration
+
+# Build directories
+/build/
+
+# Temporary transfer files
+*.tmp
+
+# Generated test results
+/tests/packet_vector_output.txt
+
+# Editor configuration
+.vscode/
+.idea/
+*.swp
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Operating system files
+.DS_Store
+Thumbs.db

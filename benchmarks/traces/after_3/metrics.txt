@@ -1,0 +1,2 @@
+Time: 0.69 seconds
+Peak memory: 4524 KiB
