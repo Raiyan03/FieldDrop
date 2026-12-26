@@ -76,11 +76,16 @@ but transfer correctness was preserved.
 
 ## Evidence
 
-- baseline/source/: Original implementation
-- improved/source/: Modified implementation
-- before_1/ to before_3/: Baseline measurements and logs
-- after_1/ to after_3/: Modified measurements and logs
-- delay_test/: Second fault setting
-- results.csv: Recorded measurements
-- hashes.txt: SHA-256 verification
-- hypothesis.md: Experiment hypothesis
+- `weather.csv`: Simulated weather dataset
+- `results.csv`: Recorded measurements
+- `hashes.txt`: SHA-256 verification
+- `hypothesis.md`: Experiment hypothesis
+- `traces/before_1/` to `traces/before_3/`: Baseline logs
+- `traces/after_1/` to `traces/after_3/`: Modified logs
+- `traces/delay_test/`: Separate delay experiment
+
+The original baseline and modified source snapshots are
+preserved in the local academic archive.
+
+These measurements are historical results from the
+original academic field trial.
