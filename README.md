@@ -252,15 +252,6 @@ The portfolio version extends the original implementation with
 repository restructuring, an independent Python network fault
 simulator and automated end-to-end testing.
 
-### Contributors
-
-- **Raiyan Anwar** — Sender, packet serialization, UDP sockets, testing, benchmarking and portfolio development.
-- **Afull Nii** — Receiver implementation and testing.
-- **Black Skylar** — Original project report and diagrams.
-
-See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for development assistance.
-
-
 ## Technical Documentation
 
 - [System Architecture](docs/architecture.md)
