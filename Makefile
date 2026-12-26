@@ -72,3 +72,12 @@ clean:
 	$(RM) test_packet test_udp_socket test_integration
 
 .PHONY: all clean test test_vectors
+
+# Run automated end-to-end network tests
+test_network: all
+	python3 tools/run_tests.py
+
+# Run the complete verification suite
+test_all: test test_vectors test_network
+
+.PHONY: test_network test_all

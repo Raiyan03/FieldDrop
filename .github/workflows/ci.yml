@@ -1,0 +1,60 @@
+name: FieldDrop CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            zlib1g-dev \
+            libgtest-dev \
+            python3
+
+      - name: Build FieldDrop
+        run: |
+          make clean
+          make
+
+      - name: Run unit and integration tests
+        run: make test
+
+      - name: Run protocol packet vectors
+        run: make test_vectors
+
+      - name: Validate Python scripts
+        run: |
+          python3 -m py_compile tools/udp_relay.py
+          python3 -m py_compile tools/run_tests.py
+
+      - name: Run automated network tests
+        run: python3 tools/run_tests.py
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fielddrop-test-results
+          path: |
+            build/test-results/
+            tests/packet_vector_output.txt
+          retention-days: 14
+          if-no-files-found: warn

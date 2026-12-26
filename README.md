@@ -262,3 +262,45 @@ and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for development assistance.
 - [Protocol Specification](docs/protocol.md)
 - [Testing and Verification](docs/testing.md)
 - [Performance Evaluation](docs/performance.md)
+
+## Continuous Integration
+
+FieldDrop uses GitHub Actions to automatically build and
+test the project on Ubuntu.
+
+The CI pipeline verifies:
+
+- C++ compilation
+- Unit and integration tests
+- Protocol packet vectors
+- Python syntax validation
+- Automated network fault scenarios
+
+Test logs and JSON reports are uploaded as workflow artifacts.
+
+To run the complete test suite locally:
+
+```bash
+make test_all
+```
+
+## Continuous Integration
+
+FieldDrop uses GitHub Actions to automatically build and
+test the project on Ubuntu.
+
+The CI pipeline verifies:
+
+- C++ compilation
+- Unit and integration tests
+- Protocol packet vectors
+- Python syntax validation
+- Automated network fault scenarios
+
+Test logs and JSON reports are uploaded as workflow artifacts.
+
+To run the complete test suite locally:
+
+```bash
+make test_all
+```
