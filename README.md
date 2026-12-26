@@ -1,115 +1,257 @@
-# FieldDrop — Group 11
+# FieldDrop
 
-FieldDrop is a file transfer program built using UDP sockets in C++. It uses the Stop-and-Wait protocol to transfer files reliably between a sender and a receiver.
+A reliable file transfer protocol built on top of UDP using C++17, with an independent Python network fault simulator and automated end-to-end testing suite.
 
-The project consists of two programs, `fielddrop-send` and `fielddrop-recv`, along with shared Packet and UDP Socket classes.
+FieldDrop implements application-layer reliability over an unreliable transport protocol using Stop-and-Wait ARQ, sequence numbers, acknowledgments, retransmissions and CRC-32 packet validation.
 
-## Building the Project
+## Features
 
-The project is written in C++17 and runs on Linux. It requires `g++`, `make`, and zlib.
+- Reliable binary file transfer over IPv4 UDP
+- Stop-and-Wait Automatic Repeat Request (ARQ)
+- Packet serialization using network byte order
+- CRC-32 packet integrity validation
+- Automatic timeout-based retransmissions
+- Duplicate packet detection
+- Session and endpoint validation
+- Temporary file handling and output protection
+- Configurable network fault simulation
+- Automated end-to-end testing
+- SHA-256 and byte-by-byte file verification
 
-To compile both programs, run:
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Input File] --> B[C++ Sender]
+    B <-->|UDP Datagrams| C[Python Fault Simulator]
+    C <-->|UDP Datagrams| D[C++ Receiver]
+    D --> E[Output File]
+```
+
+The sender and receiver can communicate directly or through the optional UDP relay.
+
+The relay can introduce packet loss, delay, duplication and corruption to evaluate protocol reliability under adverse network conditions.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| C++17 | Core protocol implementation |
+| Python 3 | Network simulation and test automation |
+| UDP / IPv4 | Network communication |
+| zlib | CRC-32 checksums |
+| GoogleTest | Unit and integration testing |
+| GNU Make | Build automation |
+| Linux / WSL | Development and execution |
+| Git | Version control |
+
+## Getting Started
+
+### Prerequisites
+
+On Ubuntu or WSL:
 
 ```bash
-make clean
+sudo apt update
+sudo apt install -y build-essential zlib1g-dev libgtest-dev python3
+```
+
+### Build
+
+```bash
 make
 ```
 
-## Running the Programs
+This generates two executables:
 
-Open two terminals in the project directory.
+- `fielddrop-send`
+- `fielddrop-recv`
 
-**Terminal 1 — Receiver**
+### Quick Start
 
-```bash
-./fielddrop-recv received.zip 45000
-```
-
-**Terminal 2 — Sender**
+Start the receiver in one terminal:
 
 ```bash
-./fielddrop-send project.zip 127.0.0.1 45000
+./fielddrop-recv /tmp/fielddrop-received.txt 43000
 ```
 
-The Receiver should be started first. The Sender reads the input file and transfers it to the Receiver, which saves it using the output filename provided.
+Start the sender in another terminal:
 
-Any file can be transferred regardless of its format, as long as it is within the 256 KiB size limit.
+```bash
+./fielddrop-send examples/sample.txt 127.0.0.1 43000
+```
 
-If the file is located in the root directory of the project, you can directly use its filename, like `project.zip`, without providing the full path.
+Verify the received file:
 
-Files in other directories can also be transferred by specifying their relative or absolute paths.
+```bash
+sha256sum examples/sample.txt /tmp/fielddrop-received.txt
+cmp examples/sample.txt /tmp/fielddrop-received.txt
+```
 
-For local testing, we use `127.0.0.1`. The port can be changed as long as both programs use the same receiver port.
+The receiver must be started first. Use a new output filename for each transfer because existing files are not overwritten.
 
-## Project Files
+## Network Fault Simulation
 
-- `sender.h / sender.cpp` — Handles file transmission, acknowledgments, timeouts and retransmissions.
-- `receiver.cpp` — Receives packets, sends acknowledgments and saves the file.
-- `packet.h / packet.cpp` — Handles packet encoding, decoding, validation and CRC-32.
-- `udp_socket.h / udp_socket.cpp` — Handles UDP socket creation, sending and receiving datagrams.
+The Python UDP relay allows controlled fault injection without modifying the sender or receiver.
+
+| Option | Description |
+|---|---|
+| `--drop-data 1` | Drop the first transmission of DATA 1 |
+| `--drop-ack 1` | Drop the first ACK for sequence 1 |
+| `--delay-data 1` | Delay DATA 1 |
+| `--delay-ms 200` | Configure delay duration |
+| `--duplicate-data 1` | Duplicate DATA 1 |
+| `--corrupt-data 1` | Corrupt the payload of DATA 1 |
+| `--listen-port 43001` | Configure relay listening port |
+| `--receiver-port 43000` | Configure receiver destination port |
+
+Each configured fault is applied once per relay run.
+
+### Combined Fault Example
+
+Terminal 1:
+
+```bash
+./fielddrop-recv /tmp/fielddrop-fault-output.bin 43000
+```
+
+Terminal 2:
+
+```bash
+python3 tools/udp_relay.py \
+    --drop-data 1 \
+    --drop-ack 2 \
+    --delay-data 3 \
+    --delay-ms 200 \
+    --duplicate-data 4 \
+    --corrupt-data 5
+```
+
+Terminal 3:
+
+```bash
+./fielddrop-send tests/fixtures/kathara_8k.bin 127.0.0.1 43001
+```
+
+Verify the transferred file:
+
+```bash
+cmp tests/fixtures/kathara_8k.bin /tmp/fielddrop-fault-output.bin
+```
+
+Stop the relay with Ctrl+C to display its statistics.
 
 ## Testing
 
-We used GoogleTest to test the Packet and UDP Socket classes, including packet validation, CRC checks, UDP communication and edge cases.
-
-To run the tests:
+Run the C++ unit and integration tests:
 
 ```bash
 make test
 ```
-We also implemented an ABC packet-vector checker to verify that the packet encoder produces the expected packet bytes and CRC values.
 
-To build and run the packet-vector tests:
-
-```bash
-make test_vector
-```
-The results are displayed in the terminal and saved to:
+Run the protocol packet-vector checks:
 
 ```bash
-tests/packet_vector_output.txt
+make test_vectors
 ```
 
-To view the saved results:
+Run the automated network test suite:
 
 ```bash
-cat tests/packet_vector_output.txt
+python3 tools/run_tests.py
 ```
 
-We also tested file transfers locally by running the Sender and Receiver in separate terminals.
+The automated suite manages process startup, UDP port allocation,
+fault injection, exit-code verification, file integrity checks
+and process cleanup.
 
-To verify that a transferred file matches the original:
+### Verified Test Results
 
-```bash
-cmp project.zip received.zip
+| Test Category | Passed |
+|---|---:|
+| Packet unit tests | 26 |
+| UDP socket unit tests | 12 |
+| C++ integration tests | 1 |
+| Protocol packet vectors | 5 |
+| Automated network scenarios | 8 |
+
+### Automated Network Scenarios
+
+| Scenario | Result | Sender Duration |
+|---|---|---:|
+| Empty file | PASS | 4 ms |
+| Normal transfer | PASS | 4 ms |
+| DATA packet loss | PASS | 517 ms |
+| ACK packet loss | PASS | 516 ms |
+| Packet delay | PASS | 215 ms |
+| Packet duplication | PASS | 8 ms |
+| Packet corruption | PASS | 517 ms |
+| Combined network faults | PASS | 1723 ms |
+
+These results are from a local Linux/WSL test run.
+Execution times are environment-dependent and exclude receiver shutdown.
+
+Generated logs and JSON test reports are saved under:
+
+```text
+build/test-results/
 ```
 
-If there is no output, the files are identical.
+## Performance Evaluation
 
-## Final Project Testing
+A historical field trial evaluated the effect of reusing a DATA packet
+and its payload buffer instead of allocating a new packet for every chunk.
 
-All 18 protocol test cases were completed successfully using the FieldDrop Course Tools. We also tested interoperability with the reference Sender and Receiver under packet loss conditions.
+The experiment used a 29,696-byte simulated weather dataset and
+controlled packet loss.
 
-The test results, commands, SHA-256 comparisons and fault traces are documented in `evidence/`.
+| Measurement | Baseline | Modified |
+|---|---:|---:|
+| Mean sender execution time | 0.587 s | 0.677 s |
+| Mean peak memory | 4409.33 KiB | 4529.33 KiB |
 
-## Field Trial
+The measurements did not demonstrate a performance improvement.
+However, transfer correctness was preserved across all trials.
 
-We generated a CSV file containing 1000 simulated weather station readings and tested its transfer under packet loss and packet delay.
+See [benchmark results](benchmarks/results.csv) for the recorded data.
 
-The original Sender created a new payload vector and DATA packet for every chunk. We modified it to reuse a single DATA packet with a 512-byte payload buffer, reducing repeated memory allocations and copying.
+## Repository Structure
 
-The Sender still reads the complete input file before transmission.
+```text
+FieldDrop/
+├── src/              # C++ protocol implementation
+├── tests/
+│   ├── unit/         # Unit tests
+│   ├── integration/  # Integration tests
+│   ├── fixtures/     # Binary test inputs
+│   └── tools/        # Protocol testing utilities
+├── tools/            # UDP relay and automated test runner
+├── benchmarks/       # Historical experiments and measurements
+├── docs/             # Technical documentation
+├── examples/         # Example input files
+├── Makefile
+└── README.md
+```
 
-We measured peak memory usage and execution time over three trials before and three trials after the change. The results did not show an improvement in either measurement. However, all transfers completed successfully with matching SHA-256 hashes.
+## Limitations
 
-All 18 protocol tests and all four reference-peer interoperability tests passed after the modification.
+- Maximum file size: 256 KiB (262,144 bytes).
+- Stop-and-Wait permits only one outstanding DATA packet.
+- IPv4 UDP communication only.
+- The fault simulator supports one sender per run.
+- The fault simulator currently operates on localhost.
+- No encryption or cryptographic peer authentication.
+- Intended for educational and experimental use, not production deployment.
 
-The experimental results, logs and source versions are available in `field-trial/`.
+## Project Background
 
-## Notes
+FieldDrop originated as a collaborative computer networking project
+at the University of Lethbridge.
 
-- The maximum supported file size is 256 KiB (262,144 bytes).
-- The Receiver will not overwrite an existing output file.
-- The Sender retries packets if acknowledgments are not received.
-- Files are transferred in binary format, so different file types are supported.
-- The Sender and Receiver must use the same destination port.
+The portfolio version extends the original implementation with
+repository restructuring, an independent Python network fault
+simulator and automated end-to-end testing.
+
+See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for contributor responsibilities
+and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for development assistance.
+
