@@ -255,3 +255,10 @@ simulator and automated end-to-end testing.
 See [CONTRIBUTIONS.md](CONTRIBUTIONS.md) for contributor responsibilities
 and [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for development assistance.
 
+
+## Technical Documentation
+
+- [System Architecture](docs/architecture.md)
+- [Protocol Specification](docs/protocol.md)
+- [Testing and Verification](docs/testing.md)
+- [Performance Evaluation](docs/performance.md)
